@@ -1,0 +1,15 @@
+# Rust
+/target
+Cargo.lock
+
+# Solana / Anchor
+.anchor
+node_modules
+dist
+.env
+deploy/*.json
+test-ledger/
+
+# IDE
+.vscode
+.idea

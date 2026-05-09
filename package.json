@@ -1,0 +1,24 @@
+{
+  "name": "sentinai-monorepo",
+  "version": "0.1.0",
+  "scripts": {
+    "build": "anchor build",
+    "test": "anchor test",
+    "dev:app": "cd app && npm run dev",
+    "dev:auditor": "cd auditor && npm run dev"
+  },
+  "dependencies": {
+    "@coral-xyz/anchor": "0.30.1"
+  },
+  "devDependencies": {
+    "@solana/web3.js": "^1.98.4",
+    "@types/chai": "4",
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^25.6.2",
+    "chai": "4",
+    "mocha": "10",
+    "ts-mocha": "10",
+    "ts-node": "^10.9.2",
+    "typescript": "5.x"
+  }
+}
