@@ -6,6 +6,8 @@ Cargo.lock
 .anchor
 node_modules
 dist
+.next
+*.tsbuildinfo
 .env
 deploy/*.json
 test-ledger/

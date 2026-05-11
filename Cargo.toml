@@ -9,5 +9,6 @@ codegen-units = 1
 
 [profile.dev]
 overflow-checks = true
-[patch.crates-io]
-proc-macro2 = { path = "/home/ccw2026/proc-macro2-patched" }
+
+#[patch.crates-io]
+#proc-macro2 = { path = "/home/ccw2026/proc-macro2-patched" }

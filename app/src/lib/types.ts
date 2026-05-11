@@ -25,3 +25,9 @@ export interface IntentEvent {
 }
 
 export type GuardStatus = "active" | "paused" | "uninitialized";
+
+export interface OnChainWalletState {
+  wallet: import("./anchor").AnchorWalletLike | null;
+  owner: string | null;
+  source: "metamask" | "window.solana" | "localStorage" | null;
+}

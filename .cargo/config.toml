@@ -1,6 +1,8 @@
-# ~/sentinai/.cargo/config.toml
 [build]
-rustflags = ["--cfg", "procmacro2_semver_exempt"]
+rustflags = [
+    "--cfg", "procmacro2_semver_exempt",
+    "-A", "unexpected_cfgs"
+]
 
 [env]
 RUSTC_BOOTSTRAP = "1"

@@ -1,6 +1,6 @@
-use anchor_lang::prelude::*;
 use crate::errors::SentinaiError;
 use crate::state::{IntentEvent, SentinelConfig};
+use anchor_lang::prelude::*;
 
 #[derive(Accounts)]
 pub struct ExecuteIntent<'info> {
@@ -10,6 +10,7 @@ pub struct ExecuteIntent<'info> {
         bump = sentinel_config.bump,
     )]
     pub sentinel_config: Account<'info, SentinelConfig>,
+
     pub agent: Signer<'info>,
 }
 
@@ -17,61 +18,172 @@ pub fn handler(
     ctx: Context<ExecuteIntent>,
     amount: u64,
     target_program: Pubkey,
-    pyth_price: i64,
-    execution_price: i64,
+    pyth_price: u64,
+    exec_price: u64,
 ) -> Result<()> {
     let config = &mut ctx.accounts.sentinel_config;
-    let clock = Clock::get()?;
+    let current_time = Clock::get()?.unix_timestamp;
 
-    // ── Guard 1: 身份校验 ────────────────────────────────
-    require!(
-        ctx.accounts.agent.key() == config.agent,
-        SentinaiError::UnauthorizedAgent
-    );
+    config.maybe_reset_window(current_time);
 
-    // ── Guard 2: 全局熔断 ────────────────────────────────
-    if config.is_paused {
-        config.total_intents_blocked = config.total_intents_blocked.saturating_add(1);
-        emit!(IntentEvent {
-            owner: config.owner, agent: config.agent, amount,
-            target_program, slippage_bps_actual: 0, blocked: true,
-            block_reason: Some("AgentPaused".to_string()),
-            timestamp: clock.unix_timestamp,
-        });
-        return Err(SentinaiError::AgentPaused.into());
+    if ctx.accounts.agent.key() != config.agent {
+        return block_intent(
+            config,
+            amount,
+            target_program,
+            0,
+            "UnauthorizedAgent",
+            SentinaiError::UnauthorizedAgent,
+            current_time,
+        );
     }
 
-    // ── Guard 3: 白名单校验 ──────────────────────────────
-    require!(
-        config.whitelisted_programs.contains(&target_program),
-        SentinaiError::ProgramNotWhitelisted
-    );
+    if config.is_paused {
+        return block_intent(
+            config,
+            amount,
+            target_program,
+            0,
+            "AgentPaused",
+            SentinaiError::AgentPaused,
+            current_time,
+        );
+    }
 
-    // ── Guard 4: 滑点校验（Pyth Oracle）─────────────────
-    config.check_slippage(pyth_price, execution_price)?;
+    if !config.whitelisted_programs.contains(&target_program) {
+        return block_intent(
+            config,
+            amount,
+            target_program,
+            0,
+            "ProgramNotWhitelisted",
+            SentinaiError::ProgramNotWhitelisted,
+            current_time,
+        );
+    }
 
-    let slippage_bps_actual = if pyth_price > 0 {
-        let diff = (pyth_price - execution_price).unsigned_abs();
-        diff.checked_mul(10_000)
-            .and_then(|v| v.checked_div(pyth_price as u64))
-            .unwrap_or(0)
-    } else { 0 };
+    let slippage_bps_actual = match compute_slippage_bps(pyth_price, exec_price) {
+        Ok(value) => value,
+        Err(err) => {
+            let reason = match err {
+                SentinaiError::InvalidOraclePrice => "InvalidOraclePrice",
+                SentinaiError::ArithmeticOverflow => "ArithmeticOverflow",
+                _ => "SlippageCheckFailed",
+            };
+            return block_intent(
+                config,
+                amount,
+                target_program,
+                0,
+                reason,
+                err,
+                current_time,
+            );
+        }
+    };
 
-    // ── Guard 5: 日限额校验（自动重置窗口）──────────────
-    config.maybe_reset_window(clock.unix_timestamp);
-    config.consume_budget(amount)?;
+    if slippage_bps_actual > config.max_slippage_bps as u64 {
+        return block_intent(
+            config,
+            amount,
+            target_program,
+            slippage_bps_actual,
+            "SlippageExceeded",
+            SentinaiError::SlippageExceeded,
+            current_time,
+        );
+    }
 
-    // ── 全部通过：批准意图 ────────────────────────────────
-    config.total_intents_executed = config.total_intents_executed.saturating_add(1);
+    let new_total = match config.daily_spent_so_far.checked_add(amount) {
+        Some(total) => total,
+        None => {
+            return block_intent(
+                config,
+                amount,
+                target_program,
+                slippage_bps_actual,
+                "ArithmeticOverflow",
+                SentinaiError::ArithmeticOverflow,
+                current_time,
+            );
+        }
+    };
+
+    if new_total > config.daily_spend_limit {
+        return block_intent(
+            config,
+            amount,
+            target_program,
+            slippage_bps_actual,
+            "DailyLimitExceeded",
+            SentinaiError::DailyLimitExceeded,
+            current_time,
+        );
+    }
+
+    config.daily_spent_so_far = new_total;
+
+    config.total_intents_executed = config
+        .total_intents_executed
+        .saturating_add(1);
+
     emit!(IntentEvent {
-        owner: config.owner, agent: config.agent, amount,
-        target_program, slippage_bps_actual, blocked: false,
-        block_reason: None, timestamp: clock.unix_timestamp,
+        owner: config.owner,
+        agent: config.agent,
+        amount,
+        target_program,
+        slippage_bps_actual,
+        blocked: false,
+        block_reason: None,
+        timestamp: current_time,
     });
+
     msg!(
         "SentinAI: Intent APPROVED. Amount: {} lamports | Slippage: {} bps | Daily remaining: {} lamports",
-        amount, slippage_bps_actual,
+        amount,
+        slippage_bps_actual,
         config.daily_spend_limit.saturating_sub(config.daily_spent_so_far)
     );
+
     Ok(())
+}
+
+fn block_intent(
+    config: &mut SentinelConfig,
+    amount: u64,
+    target_program: Pubkey,
+    slippage_bps_actual: u64,
+    reason: &str,
+    error: SentinaiError,
+    timestamp: i64,
+) -> Result<()> {
+    config.total_intents_blocked = config.total_intents_blocked.saturating_add(1);
+
+    emit!(IntentEvent {
+        owner: config.owner,
+        agent: config.agent,
+        amount,
+        target_program,
+        slippage_bps_actual,
+        blocked: true,
+        block_reason: Some(reason.to_string()),
+        timestamp,
+    });
+
+    Err(error.into())
+}
+
+fn compute_slippage_bps(
+    pyth_price: u64,
+    exec_price: u64,
+) -> std::result::Result<u64, SentinaiError> {
+    if pyth_price == 0 {
+        return Err(SentinaiError::InvalidOraclePrice);
+    }
+
+    let diff = pyth_price.abs_diff(exec_price);
+
+    diff.checked_mul(10_000)
+        .and_then(|value| value.checked_div(pyth_price))
+        .ok_or(SentinaiError::ArithmeticOverflow)
 }

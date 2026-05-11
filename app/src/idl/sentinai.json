@@ -1,0 +1,229 @@
+{
+  "address": "9KL446bEapS2hMCNJLeVs1ohFN8fy6LmsuhWgT4XcCEz",
+  "metadata": {
+    "name": "sentinai",
+    "version": "0.1.0",
+    "spec": "0.1.0",
+    "description": "Created with Anchor"
+  },
+  "instructions": [
+    {
+      "name": "initialize",
+      "discriminator": [175, 175, 109, 31, 13, 152, 155, 237],
+      "accounts": [
+        {
+          "name": "sentinelConfig",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [115, 101, 110, 116, 105, 110, 101, 108, 95, 99, 111, 110, 102, 105, 103]
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              }
+            ]
+          }
+        },
+        {
+          "name": "owner",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "systemProgram",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        { "name": "agent", "type": "pubkey" },
+        { "name": "dailySpendLimit", "type": "u64" },
+        { "name": "maxSlippageBps", "type": "u16" },
+        { "name": "whitelistedPrograms", "type": { "vec": "pubkey" } }
+      ]
+    },
+    {
+      "name": "executeIntent",
+      "discriminator": [53, 130, 47, 154, 227, 220, 122, 212],
+      "accounts": [
+        {
+          "name": "sentinelConfig",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [115, 101, 110, 116, 105, 110, 101, 108, 95, 99, 111, 110, 102, 105, 103]
+              },
+              {
+                "kind": "account",
+                "path": "sentinelConfig.owner",
+                "account": "SentinelConfig"
+              }
+            ]
+          }
+        },
+        {
+          "name": "agent",
+          "signer": true
+        }
+      ],
+      "args": [
+        { "name": "amount", "type": "u64" },
+        { "name": "targetProgram", "type": "pubkey" },
+        { "name": "pythPrice", "type": "i64" },
+        { "name": "executionPrice", "type": "i64" }
+      ]
+    },
+    {
+      "name": "updateConfig",
+      "discriminator": [29, 158, 252, 191, 10, 83, 219, 99],
+      "accounts": [
+        {
+          "name": "sentinelConfig",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [115, 101, 110, 116, 105, 110, 101, 108, 95, 99, 111, 110, 102, 105, 103]
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              }
+            ]
+          }
+        },
+        {
+          "name": "owner",
+          "signer": true
+        }
+      ],
+      "args": [
+        { "name": "agent", "type": { "option": "pubkey" } },
+        { "name": "dailySpendLimit", "type": { "option": "u64" } },
+        { "name": "maxSlippageBps", "type": { "option": "u16" } },
+        { "name": "whitelistedPrograms", "type": { "option": { "vec": "pubkey" } } }
+      ]
+    },
+    {
+      "name": "setPause",
+      "discriminator": [63, 32, 154, 2, 56, 103, 79, 45],
+      "accounts": [
+        {
+          "name": "sentinelConfig",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [115, 101, 110, 116, 105, 110, 101, 108, 95, 99, 111, 110, 102, 105, 103]
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              }
+            ]
+          }
+        },
+        {
+          "name": "owner",
+          "signer": true
+        }
+      ],
+      "args": [
+        { "name": "paused", "type": "bool" }
+      ]
+    },
+    {
+      "name": "resetDailySpend",
+      "discriminator": [174, 162, 143, 213, 170, 123, 48, 42],
+      "accounts": [
+        {
+          "name": "sentinelConfig",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [115, 101, 110, 116, 105, 110, 101, 108, 95, 99, 111, 110, 102, 105, 103]
+              },
+              {
+                "kind": "account",
+                "path": "sentinelConfig.owner",
+                "account": "SentinelConfig"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    }
+  ],
+  "accounts": [
+    {
+      "name": "SentinelConfig",
+      "discriminator": [145, 59, 216, 68, 230, 77, 184, 210]
+    }
+  ],
+  "events": [
+    {
+      "name": "intentEvent",
+      "discriminator": [201, 54, 112, 187, 74, 119, 155, 88]
+    }
+  ],
+  "errors": [
+    { "code": 6000, "name": "unauthorizedAgent", "msg": "SentinAI: Agent is not authorized for this vault." },
+    { "code": 6001, "name": "agentPaused", "msg": "SentinAI: All AI operations are currently paused by the owner." },
+    { "code": 6002, "name": "dailyLimitExceeded", "msg": "SentinAI: This transaction would exceed the 24-hour spend limit." },
+    { "code": 6003, "name": "slippageExceeded", "msg": "SentinAI: Slippage tolerance exceeded — possible MEV or low-liquidity pool." },
+    { "code": 6004, "name": "programNotWhitelisted", "msg": "SentinAI: Target program is not in the whitelist." },
+    { "code": 6005, "name": "invalidOraclePrice", "msg": "SentinAI: Oracle price is invalid or stale." },
+    { "code": 6006, "name": "arithmeticOverflow", "msg": "SentinAI: Arithmetic overflow during calculation." },
+    { "code": 6007, "name": "whitelistFull", "msg": "SentinAI: Whitelist is full (max 16 programs)." },
+    { "code": 6008, "name": "invalidSlippageBps", "msg": "SentinAI: Slippage must be between 0 and 10000 basis points." },
+    { "code": 6009, "name": "unauthorized", "msg": "SentinAI: Only the owner can perform this action." },
+    { "code": 6010, "name": "insufficientFunds", "msg": "SentinAI: Insufficient funds in vault (must keep rent-exempt balance)." },
+    { "code": 6011, "name": "overflow", "msg": "SentinAI: Math overflow occurred during calculation." }
+  ],
+  "types": [
+    {
+      "name": "SentinelConfig",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          { "name": "owner", "type": "pubkey" },
+          { "name": "agent", "type": "pubkey" },
+          { "name": "dailySpendLimit", "type": "u64" },
+          { "name": "dailySpentSoFar", "type": "u64" },
+          { "name": "windowStart", "type": "i64" },
+          { "name": "maxSlippageBps", "type": "u16" },
+          { "name": "whitelistedPrograms", "type": { "vec": "pubkey" } },
+          { "name": "isPaused", "type": "bool" },
+          { "name": "totalIntentsExecuted", "type": "u64" },
+          { "name": "totalIntentsBlocked", "type": "u64" },
+          { "name": "bump", "type": "u8" }
+        ]
+      }
+    },
+    {
+      "name": "IntentEvent",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          { "name": "owner", "type": "pubkey" },
+          { "name": "agent", "type": "pubkey" },
+          { "name": "amount", "type": "u64" },
+          { "name": "targetProgram", "type": "pubkey" },
+          { "name": "slippageBpsActual", "type": "u64" },
+          { "name": "blocked", "type": "bool" },
+          { "name": "blockReason", "type": { "option": "string" } },
+          { "name": "timestamp", "type": "i64" }
+        ]
+      }
+    }
+  ]
+}

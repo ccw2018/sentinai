@@ -1,14 +1,20 @@
-import { useWallet } from '@solana/wallet-adapter-react';
-
-export const PauseButton = ({ isPaused, onToggle }: { isPaused: boolean, onToggle: any }) => {
-    return (
-        <button 
-            onClick={onToggle}
-            className={`px-6 py-3 rounded-lg font-bold text-white transition ${
-                isPaused ? 'bg-green-600 hover:bg-green-700' : 'bg-red-600 hover:bg-red-700 shadow-lg shadow-red-900/20'
-            }`}
-        >
-            {isPaused ? "▶ RESUME AGENT" : "⏸ EMERGENCY PAUSE"}
-        </button>
-    );
-};
+export function PauseButton({
+  isPaused,
+  disabled,
+  onToggle,
+}: {
+  isPaused: boolean;
+  disabled?: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onToggle}
+      className={`button ${isPaused ? "success" : "danger"}`}
+    >
+      {isPaused ? "Resume Agent" : "Emergency Pause"}
+    </button>
+  );
+}

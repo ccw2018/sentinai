@@ -18,6 +18,12 @@ pub enum SentinaiError {
     ArithmeticOverflow,
     #[msg("SentinAI: Whitelist is full (max 16 programs).")]
     WhitelistFull,
+    #[msg("SentinAI: Slippage must be between 0 and 10000 basis points.")]
+    InvalidSlippageBps,
     #[msg("SentinAI: Only the owner can perform this action.")]
     Unauthorized,
+    #[msg("SentinAI: Insufficient funds in vault (must keep rent-exempt balance).")]
+    InsufficientFunds,
+    #[msg("SentinAI: Math overflow occurred during calculation.")]
+    Overflow,
 }

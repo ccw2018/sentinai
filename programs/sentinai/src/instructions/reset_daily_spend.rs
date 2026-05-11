@@ -1,5 +1,5 @@
-use anchor_lang::prelude::*;
 use crate::state::SentinelConfig;
+use anchor_lang::prelude::*;
 
 #[derive(Accounts)]
 pub struct ResetDailySpend<'info> {
@@ -15,6 +15,9 @@ pub fn handler(ctx: Context<ResetDailySpend>) -> Result<()> {
     let config = &mut ctx.accounts.sentinel_config;
     let clock = Clock::get()?;
     config.maybe_reset_window(clock.unix_timestamp);
-    msg!("SentinAI: Daily spend window reset for owner {}.", config.owner);
+    msg!(
+        "SentinAI: Daily spend window reset for owner {}.",
+        config.owner
+    );
     Ok(())
 }

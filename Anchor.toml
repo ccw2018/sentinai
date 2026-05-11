@@ -1,7 +1,15 @@
 [toolchain]
 anchor_version = "0.30.1"
+
+[features]
+resolution = true
+skip-lint = false
+
 [programs.localnet]
-sentinai = "Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnS"
+sentinai = "9KL446bEapS2hMCNJLeVs1ohFN8fy6LmsuhWgT4XcCEz"
+
+[registry]
+url = "https://api.apr.dev"
 
 [provider]
 cluster = "Localnet"

@@ -1,6 +1,6 @@
-use anchor_lang::prelude::*;
 use crate::errors::SentinaiError;
 use crate::state::SentinelConfig;
+use anchor_lang::prelude::*;
 
 #[derive(Accounts)]
 pub struct UpdateConfig<'info> {
@@ -22,22 +22,31 @@ pub fn handler(
     whitelisted_programs: Option<Vec<Pubkey>>,
 ) -> Result<()> {
     let config = &mut ctx.accounts.sentinel_config;
-    if let Some(new_agent) = agent {
-        config.agent = new_agent;
-        msg!("SentinAI: Agent updated to {}.", new_agent);
+
+    if let Some(a) = agent {
+        config.agent = a;
+        msg!("SentinAI: Agent updated to {}.", a);
     }
-    if let Some(limit) = daily_spend_limit {
-        config.daily_spend_limit = limit;
-        msg!("SentinAI: Daily spend limit updated to {} lamports.", limit);
+    if let Some(l) = daily_spend_limit {
+        config.daily_spend_limit = l;
+        msg!("SentinAI: Daily spend limit updated to {} lamports.", l);
     }
-    if let Some(slippage) = max_slippage_bps {
-        config.max_slippage_bps = slippage;
-        msg!("SentinAI: Max slippage updated to {} bps.", slippage);
+    if let Some(s) = max_slippage_bps {
+        require!(s <= 10_000, SentinaiError::InvalidSlippageBps);
+        config.max_slippage_bps = s;
+        msg!("SentinAI: Max slippage updated to {} bps.", s);
     }
-    if let Some(programs) = whitelisted_programs {
-        require!(programs.len() <= SentinelConfig::MAX_WHITELIST_LEN, SentinaiError::WhitelistFull);
-        config.whitelisted_programs = programs;
-        msg!("SentinAI: Whitelist updated with {} programs.", config.whitelisted_programs.len());
+    if let Some(w) = whitelisted_programs {
+        require!(
+            w.len() <= SentinelConfig::MAX_WHITELIST_LEN,
+            SentinaiError::WhitelistFull
+        );
+        config.whitelisted_programs = w;
+        msg!(
+            "SentinAI: Whitelist updated with {} programs.",
+            config.whitelisted_programs.len()
+        );
     }
+
     Ok(())
 }
